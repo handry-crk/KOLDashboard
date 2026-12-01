@@ -267,6 +267,14 @@ async def seed(force=False):
 
 async def bootstrap():
     await ensure_indexes()
+    # Darurat: set PIN sementara lewat env (mis. Manager satu-satunya lupa PIN & SMTP belum aktif).
+    # Isi RESET_PIN_USER=<nama persis> dan RESET_PIN=<4-8 digit>, redeploy, login, ganti PIN, lalu HAPUS kedua variable.
+    rn, rp = os.getenv("RESET_PIN_USER", "").strip(), os.getenv("RESET_PIN", "").strip()
+    if rn and rp.isdigit() and 4 <= len(rp) <= 8:
+        u = await db.users.find_one({"name": rn})
+        if u:
+            await db.users.update_one({"id": u["id"]}, {"$set": {"pinHash": hash_pin(rp), "mustChangePin": True, "failed": 0, "lockedUntil": None, "active": True}})
+            await db.audit.insert_one({"id": new_id(), "at": now_iso(), "by": "system", "role": "system", "what": "pin.reset_env", "ref": u["id"]})
     if not await db.users.find_one({"role": "Manager"}):
         await db.users.insert_one({"id": new_id(), "name": BOOTSTRAP_NAME, "role": "Manager", "active": True,
                                    "pinHash": hash_pin(BOOTSTRAP_PIN), "createdAt": now_iso(), "email": ""})

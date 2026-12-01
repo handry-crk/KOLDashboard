@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, auth } from './api'
-import { ToastProvider, Loading, FloatingReactions } from './components/ui'
+import { ToastProvider, Loading, FloatingReactions, ChangePinModal } from './components/ui'
 import Login from './pages/Login'
 import Ringkasan from './pages/Ringkasan'
 import Campaigns, { CampaignDetail } from './pages/Campaigns'
@@ -35,8 +35,10 @@ const MOBILE = { 'KOL Officer': ['/tugas', '/input', '/pipeline', '/kol'], 'KOL 
 export const HOME = { 'KOL Officer': '/tugas', Finance: '/pembayaran' }
 
 function Shell({ children }) {
-  const { user, logout } = useApp()
+  const { user, logout, setUser } = useApp()
   const [menu, setMenu] = useState(false)
+  const [pinOpen, setPinOpen] = useState(false)
+  const pinDone = () => { const u = { ...user, mustChangePin: false }; auth.set(auth.token, u); setUser(u); setPinOpen(false) }
   const loc = useLocation()
   useEffect(() => { setMenu(false); window.scrollTo(0, 0) }, [loc.pathname])
   const nav = NAV.filter((n) => n.roles.includes(user.role))
@@ -58,6 +60,7 @@ function Shell({ children }) {
             </div>
             <div className="flex items-center gap-2 text-right">
               <div className="hidden sm:block"><div className="text-sm font-bold">{user.name}</div><div className="text-[11px] text-white/80">{user.role}</div></div>
+              <button onClick={() => setPinOpen(true)} className="hidden rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/25 sm:block">Ubah PIN</button>
               <button onClick={logout} className="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/25">Keluar</button>
             </div>
           </div>
@@ -69,6 +72,7 @@ function Shell({ children }) {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6">{children}</main>
+      <ChangePinModal open={pinOpen || !!user.mustChangePin} forced={!!user.mustChangePin} onClose={() => setPinOpen(false)} onDone={pinDone} />
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 grid border-t border-brand-line bg-white pb-[env(safe-area-inset-bottom)] sm:hidden" style={{ gridTemplateColumns: `repeat(${mob.length + 1}, 1fr)` }}>
         {mob.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `flex min-h-[60px] flex-col items-center justify-center text-[11px] font-semibold ${isActive ? 'nav-active text-brand' : 'text-ink/60'}`}>
@@ -93,7 +97,7 @@ function Shell({ children }) {
                 </NavLink>
               ))}
             </div>
-            <button onClick={logout} className="btn-ghost mt-3 w-full text-brand">Keluar</button>
+            <div className="mt-3 grid grid-cols-2 gap-2"><button onClick={() => { setMenu(false); setPinOpen(true) }} className="btn-ghost">🔑 Ubah PIN</button><button onClick={logout} className="btn-ghost text-brand">Keluar</button></div>
           </div>
         </div>
       )}
@@ -124,7 +128,7 @@ export default function App() {
   const can = (...roles) => roles.includes(user.role)
   const R = (roles, el) => <Guard roles={roles}>{el}</Guard>
   return (
-    <Ctx.Provider value={{ user, meta, settings, setSettings, logout, can }}>
+    <Ctx.Provider value={{ user, setUser, meta, settings, setSettings, logout, can }}>
       <ToastProvider>
         <Shell>
           <Routes>

@@ -334,9 +334,10 @@ async def tasks(user):
     u = await load_universe()
     s = u["settings"]
     role = user["role"]
-    out = {"snapshots": [], "deliverables": [], "approvals": [], "reports": [], "payments": [], "registrations": []}
+    out = {"snapshots": [], "deliverables": [], "approvals": [], "reports": [], "payments": [], "registrations": [], "pinResets": []}
     if role == "Manager":
         out["registrations"] = await db.users.find({"status": "pending"}, {"_id": 0, "pinHash": 0}).sort("registeredAt", 1).to_list(None)
+        out["pinResets"] = await db.pin_resets.find({"status": "open", "method": "admin"}, {"_id": 0, "codeHash": 0}).sort("at", 1).to_list(None)
     for b in u["bookings"]:
         if b["status"] in ("CANCELLED", "PAID"):
             continue

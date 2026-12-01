@@ -75,6 +75,7 @@ async def ensure_indexes():
     await db.outlets.create_index("code", unique=True)
     await db.budget.create_index([("month", 1), ("category", 1)], unique=True)
     await db.joblog.create_index([("job", 1), ("key", 1)], unique=True)
+    await db.pin_resets.create_index([("userId", 1), ("status", 1)])
 
 
 def month_of(d) -> str:

@@ -18,10 +18,16 @@ export default function Tugas() {
   if (error) return <ErrorBox msg={error} />
   if (loading && !t) return <Loading />
   const regs = t.registrations || []
-  const total = t.snapshots.length + t.deliverables.length + t.approvals.length + t.reports.length + t.payments.length + regs.length
+  const resets = t.pinResets || []
+  const total = t.snapshots.length + t.deliverables.length + t.approvals.length + t.reports.length + t.payments.length + regs.length + resets.length
   return (
     <div className="space-y-4">
       <div><h1 className="text-xl font-extrabold">Halo, {user.name.split(' ')[0]} 👋</h1><p className="text-sm text-ink/60">{total ? `${total} hal perlu ditindaklanjuti hari ini` : 'Semua beres untuk hari ini.'}</p></div>
+      {resets.length > 0 && (
+        <Section title={`Permintaan reset PIN (${resets.length})`}>
+          {resets.map((r) => <Item key={r.id} to="/pengaturan#reset-pin" title={`${r.name} · ${r.role === 'KOL TL' ? 'KOL Team Leader' : r.role}`} sub={`Lupa PIN · ${date(r.at)}`} badge="Reset" tone="amber" />)}
+        </Section>
+      )}
       {regs.length > 0 && (
         <Section title={`Pendaftar baru menunggu approval (${regs.length})`}>
           {regs.map((r) => <Item key={r.id} to="/pengaturan#pendaftar" title={`${r.name} · ${r.role === 'KOL TL' ? 'KOL Team Leader' : r.role}`} sub={`${r.email} · ${date(r.registeredAt)}`} badge="Approval" tone="amber" />)}

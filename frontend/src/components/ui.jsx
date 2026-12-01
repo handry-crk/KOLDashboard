@@ -104,7 +104,7 @@ export function Loading() {
 export function Empty({ children }) { return <div className="rounded-xl border border-dashed border-brand-line p-6 text-center text-sm text-ink/50">{children}</div> }
 export function ErrorBox({ msg }) { return msg ? <div className="rounded-xl border border-brand bg-red-50 px-3 py-2 text-sm text-brand">{msg}</div> : null }
 
-export function Modal({ open, onClose, title, children, footer, wide }) {
+export function Modal({ open, onClose, title, children, footer, wide, closable = true }) {
   useEffect(() => {
     if (!open) return
     const h = (e) => e.key === 'Escape' && onClose?.()
@@ -116,7 +116,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
       <div onMouseDown={(e) => e.stopPropagation()} className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white sm:rounded-3xl ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`} style={{ animation: 'fadeUp .28s cubic-bezier(.2,.7,.2,1) both' }}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-brand-line bg-white px-4 py-3">
           <h3 className="text-base font-bold">{title}</h3>
-          <button onClick={onClose} className="h-9 w-9 rounded-full text-xl leading-none hover:bg-brand-soft" aria-label="Tutup">×</button>
+          {closable && <button onClick={onClose} className="h-9 w-9 rounded-full text-xl leading-none hover:bg-brand-soft" aria-label="Tutup">×</button>}
         </div>
         <div className="p-4">{children}</div>
         {footer && <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-brand-line bg-white px-4 py-3">{footer}</div>}
@@ -255,5 +255,35 @@ export function ScoreBadge({ score, n, big }) {
       <span className={`inline-flex rounded-lg px-2 py-0.5 font-extrabold num ${big ? 'text-xl' : 'text-sm'} ${tone}`}>{txt}</span>
       <span className="mt-0.5 text-[10px] text-ink/50">{label} · {n} booking</span>
     </span>
+  )
+}
+
+export function ChangePinModal({ open, onClose, forced, onDone }) {
+  const [f, setF] = useState({ old: '', pin: '', pin2: '' })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (open) { setF({ old: '', pin: '', pin2: '' }); setErr('') } }, [open])
+  const digits = (v) => v.replace(/\D/g, '').slice(0, 8)
+  const save = async () => {
+    setErr('')
+    if (!/^\d{4,8}$/.test(f.pin)) return setErr('PIN baru harus 4–8 digit angka')
+    if (f.pin !== f.pin2) return setErr('Konfirmasi PIN tidak sama')
+    setBusy(true)
+    try { await api('/api/auth/change-pin', { method: 'POST', body: { oldPin: f.old, newPin: f.pin } }); onDone?.() }
+    catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  return (
+    <Modal open={open} closable={!forced} onClose={forced ? () => {} : onClose} title={forced ? 'Buat PIN baru' : 'Ubah PIN'}
+      footer={<>{!forced && <button className="btn-ghost" onClick={onClose}>Batal</button>}<button className="btn-primary" disabled={busy} onClick={save}>Simpan PIN</button></>}>
+      <div className="space-y-3">
+        {forced && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Anda login dengan PIN sementara dari admin. Buat PIN baru yang hanya Anda ketahui sebelum melanjutkan.</p>}
+        <Field label={forced ? 'PIN sementara' : 'PIN lama'}><input className="input" type="password" inputMode="numeric" autoComplete="current-password" value={f.old} onChange={(e) => setF({ ...f, old: digits(e.target.value) })} autoFocus /></Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="PIN baru"><input className="input" type="password" inputMode="numeric" autoComplete="new-password" value={f.pin} onChange={(e) => setF({ ...f, pin: digits(e.target.value) })} /></Field>
+          <Field label="Ulangi PIN baru"><input className="input" type="password" inputMode="numeric" autoComplete="new-password" value={f.pin2} onChange={(e) => setF({ ...f, pin2: digits(e.target.value) })} /></Field>
+        </div>
+        <ErrorBox msg={err} />
+      </div>
+    </Modal>
   )
 }

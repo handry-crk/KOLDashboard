@@ -25,6 +25,14 @@ Benchmark CPV/ER/cost per outcome/ROAS = *angka ilustrasi*; ubah di Pengaturan s
 - Akun berstatus *menunggu* dan tidak muncul di daftar login sampai **Manager** menekan Approve di Pengaturan → Pendaftar (atau dari menu Tugas). Manager bisa mengganti role saat approve, atau menolak dengan alasan.
 - Catatan: v1 tidak mengirim email verifikasi, jadi approval admin adalah pengamannya — pastikan nama & email memang anggota tim.
 
+## Lupa PIN
+- Di layar PIN ada tautan **Lupa PIN?**
+  - **SMTP aktif** (variable `SMTP_*` diisi) dan user punya email: kode 6 digit dikirim ke email, berlaku 15 menit, maks. 5 kali salah, sekali pakai; user membuat PIN baru sendiri.
+  - **SMTP belum aktif**: permintaan masuk ke Manager (menu Tugas & Pengaturan → Permintaan reset PIN). Manager menekan *Buat PIN sementara* (6 digit, tampil sekali + tombol salin pesan WA). User login dengan PIN itu dan **wajib** membuat PIN baru.
+- Manager juga bisa *Reset PIN* siapa saja dari tabel User; PIN yang diset admin selalu wajib diganti saat login.
+- Semua user bisa **Ubah PIN** (header di PC, menu ☰ Lainnya di HP).
+- Darurat (Manager satu-satunya lupa PIN & SMTP belum aktif): isi variable `RESET_PIN_USER=<nama persis>` dan `RESET_PIN=<4–8 digit>` di Railway, redeploy, login, ganti PIN, lalu **hapus** kedua variable.
+
 ## Jalankan lokal
 ```bash
 # MongoDB lokal di 27017
@@ -58,7 +66,7 @@ Job terjadwal (WIB, butuh `ENABLE_JOBS=1` dan 1 replica): cek status & kunci 00.
 ```bash
 cd backend
 DB_NAME=kol_test ENABLE_JOBS=0 PUBLIC_METRICS_API_KEY=testkey uvicorn app.main:app --port 8001 &
-BASE=http://localhost:8001 pytest -q tests/     # 13 acceptance + 1 test aturan (20 percobaan pelanggaran); DB harus kosong
+BASE=http://localhost:8001 pytest -q tests/     # 14 acceptance + test aturan, penyesuaian & PIN; DB harus kosong
 ```
 
 ## Belum termasuk (iterasi berikutnya)

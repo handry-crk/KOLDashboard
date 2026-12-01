@@ -19,7 +19,7 @@ export default function Login({ onLogin }) {
     setBusy(true); setErr('')
     try {
       const r = await api('/api/auth/login', { method: 'POST', body: { userId: sel.id, pin: p } })
-      auth.set(r.token, r.user); onLogin(r.user)
+      const u = { ...r.user, mustChangePin: !!r.mustChangePin }; auth.set(r.token, u); onLogin(u)
     } catch (e) { setErr(e.message); setPin('') } finally { setBusy(false); busyRef.current = false }
   }
   // PIN bisa diketik dari keyboard fisik (angka, numpad, Backspace, Enter, Esc) tanpa harus klik tombol
@@ -51,7 +51,7 @@ export default function Login({ onLogin }) {
           <p className="mt-3 text-sm text-white/85">Budget KOL, report per objective, dan dampaknya — dalam satu tempat.</p>
         </div>
         <div className="mt-3 rounded-3xl bg-white p-5 shadow-sm">
-          {mode === 'daftar' ? <Register onBack={() => { setMode('login'); window.history.replaceState(null, '', '/login') }} /> : !sel ? (
+          {mode === 'daftar' ? <Register onBack={() => { setMode('login'); window.history.replaceState(null, '', '/login') }} /> : mode === 'forgot' && sel ? <ForgotPin user={sel} onBack={() => { setMode('login'); setPin(''); setErr('') }} /> : !sel ? (
             <>
               <h1 className="mb-3 text-base font-bold">Pilih nama</h1>
               <div className="grid grid-cols-2 gap-2">
@@ -82,6 +82,7 @@ export default function Login({ onLogin }) {
                 ))}
               </div>
               <div className="mt-3"><ErrorBox msg={err} /></div>
+              <div className="mt-3 text-center"><button type="button" className="text-sm font-semibold text-brand underline" onClick={() => { setMode('forgot'); setErr('') }}>Lupa PIN?</button></div>
             </>
           )}
         </div>
@@ -137,6 +138,68 @@ function Register({ onBack }) {
         <ErrorBox msg={err} />
         <button className="btn-primary w-full" disabled={busy} onClick={submit}>{busy ? 'Mengirim…' : 'Kirim pendaftaran'}</button>
       </div>
+    </div>
+  )
+}
+
+function ForgotPin({ user, onBack }) {
+  const [step, setStep] = useState('confirm') // confirm | code | admin | done
+  const [email, setEmail] = useState('')
+  const [f, setF] = useState({ code: '', pin: '', pin2: '' })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const request = async () => {
+    setBusy(true); setErr('')
+    try { const r = await api('/api/auth/forgot', { method: 'POST', body: { userId: user.id } }); if (r.method === 'email') { setEmail(r.email); setStep('code') } else setStep('admin') }
+    catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const reset = async () => {
+    setErr('')
+    if (!/^\d{6}$/.test(f.code.trim())) return setErr('Kode 6 digit dari email')
+    if (!/^\d{4,8}$/.test(f.pin)) return setErr('PIN baru harus 4–8 digit angka')
+    if (f.pin !== f.pin2) return setErr('Konfirmasi PIN tidak sama')
+    setBusy(true)
+    try { await api('/api/auth/reset', { method: 'POST', body: { userId: user.id, code: f.code.trim(), newPin: f.pin } }); setStep('done') }
+    catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const digits = (v) => v.replace(/\D/g, '').slice(0, 8)
+  return (
+    <div>
+      <button onClick={onBack} className="mb-2 text-sm font-semibold text-brand">‹ Kembali</button>
+      <h1 className="text-base font-bold">Lupa PIN · {user.name}</h1>
+      {step === 'confirm' && (
+        <>
+          <p className="mt-1 text-sm text-ink/70">Kami akan mengirim kode reset ke email kantor Anda. Bila email belum terdaftar, permintaan diteruskan ke admin (Marketing Manager).</p>
+          <button className="btn-primary mt-4 w-full" disabled={busy} onClick={request}>{busy ? 'Memproses…' : 'Minta reset PIN'}</button>
+        </>
+      )}
+      {step === 'code' && (
+        <div className="mt-2 space-y-3">
+          <p className="text-sm text-ink/70">Kode 6 digit sudah dikirim ke <b>{email}</b>. Berlaku 15 menit.</p>
+          <label className="block"><span className="label">Kode dari email</span><input className="input num tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} autoFocus /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block"><span className="label">PIN baru</span><input className="input" type="password" inputMode="numeric" autoComplete="new-password" value={f.pin} onChange={(e) => setF({ ...f, pin: digits(e.target.value) })} /></label>
+            <label className="block"><span className="label">Ulangi PIN</span><input className="input" type="password" inputMode="numeric" autoComplete="new-password" value={f.pin2} onChange={(e) => setF({ ...f, pin2: digits(e.target.value) })} /></label>
+          </div>
+          <button className="btn-primary w-full" disabled={busy} onClick={reset}>{busy ? 'Menyimpan…' : 'Simpan PIN baru'}</button>
+          <button className="w-full text-xs text-brand underline" disabled={busy} onClick={request}>Kirim ulang kode</button>
+        </div>
+      )}
+      {step === 'admin' && (
+        <div className="mt-3 text-center">
+          <div className="text-4xl">📨</div>
+          <p className="mt-2 text-sm text-ink/70">Permintaan reset PIN sudah dikirim ke <b>admin (Marketing Manager)</b>. Admin akan memberi <b>PIN sementara</b> (mis. lewat WA). Setelah login dengan PIN sementara, Anda langsung diminta membuat PIN baru.</p>
+          <button className="btn-ghost mt-4 w-full" onClick={onBack}>Kembali ke login</button>
+        </div>
+      )}
+      {step === 'done' && (
+        <div className="mt-3 text-center">
+          <div className="text-4xl">✅</div>
+          <p className="mt-2 text-sm text-ink/70">PIN baru tersimpan. Silakan login dengan PIN baru.</p>
+          <button className="btn-primary mt-4 w-full" onClick={onBack}>Login</button>
+        </div>
+      )}
+      <div className="mt-3"><ErrorBox msg={err} /></div>
     </div>
   )
 }
