@@ -7,6 +7,7 @@ export default function Login({ onLogin }) {
   const [users, setUsers] = useState([])
   const [sel, setSel] = useState(null)
   const [pin, setPin] = useState('')
+  const [show, setShow] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => { api('/api/auth/users').then(setUsers).catch((e) => setErr(e.message)) }, [])
@@ -71,10 +72,13 @@ export default function Login({ onLogin }) {
             <>
               <button onClick={() => setSel(null)} className="mb-2 text-sm font-semibold text-brand">‹ Ganti nama</button>
               <div className="text-center"><div className="text-lg font-bold">{sel.name}</div><div className="text-xs text-ink/60">{sel.role}</div></div>
-              <div className="my-4 flex justify-center gap-2">
-                {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => <span key={i} className={`h-3.5 w-3.5 rounded-full transition ${i < pin.length ? 'pop bg-brand' : 'bg-brand-line'}`} />)}
+              <div className="my-4 flex min-h-[28px] items-center justify-center gap-2" aria-live="polite" aria-label={`${pin.length} angka diketik`}>
+                {pin.length === 0 ? <span className="text-sm text-ink/40">Masukkan PIN (4–8 angka)</span>
+                  : show ? <span className="num text-xl font-bold tracking-[0.35em] text-brand">{pin}</span>
+                  : Array.from({ length: pin.length }).map((_, i) => <span key={i} className="pop h-3.5 w-3.5 rounded-full bg-brand" />)}
+                {pin.length > 0 && <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => setShow(!show)} className="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold text-ink/50 hover:bg-brand-soft" aria-label={show ? 'Sembunyikan PIN' : 'Lihat PIN'}>{show ? '🙈 Sembunyikan' : '👁 Lihat'}</button>}
               </div>
-              <p className="-mt-2 mb-3 hidden text-center text-xs text-ink/50 sm:block">Ketik PIN dengan keyboard lalu tekan Enter, atau klik tombol angka</p>
+              <p className="-mt-2 mb-3 text-center text-xs text-ink/50">{pin.length > 0 && pin.length < 4 ? `${pin.length} angka · minimal 4` : pin.length >= 4 ? `${pin.length} angka · tekan OK / Enter` : <span className="hidden sm:inline">Ketik PIN dengan keyboard lalu tekan Enter, atau klik tombol angka</span>}</p>
               <div className="grid grid-cols-3 gap-2">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].map((d) => (
                   <button key={d} type="button" tabIndex={-1} disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={() => (d === 'OK' ? submit() : press(d))}
