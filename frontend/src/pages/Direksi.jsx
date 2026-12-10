@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { Dot, ErrorBox, EvidenceBadge, Loading, MonthPicker, Table, TierBadge, useApi, useToast } from '../components/ui'
+import { Dot, ErrorBox, EvidenceBadge, Loading, MonthPicker, TierBadge, useApi, useToast } from '../components/ui'
 import { dateTime, monthLabel, num, pct, rp, rpShort, short, thisMonth, times } from '../fmt'
 
 const TOTAL = 6
@@ -16,6 +16,18 @@ const PRINT_CSS = `@media print {
   .dk-slide .th, .dk-slide .td { padding: 4px 6px !important; font-size: 10px !important }
 }`
 const STATUS_TEXT = { green: 'Sesuai benchmark', amber: 'Waspada', red: 'Di atas benchmark', grey: 'Belum ada data' }
+const SM = 'hidden sm:table-cell print:table-cell'
+/** Tabel report: kolom bertanda `sm` disembunyikan di HP supaya tidak perlu digeser ke samping; tampil lagi di layar lebar dan cetakan. */
+function Table({ head, children }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-brand-line">
+      <table className="w-full border-collapse">
+        <thead><tr>{head.map((h, i) => <th key={i} className={`th ${h?.right ? 'text-right' : ''} ${h?.sm ? SM : ''}`}>{h?.label ?? h}</th>)}</tr></thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
+}
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
 const val = (m, v = m.value) => (v == null ? '–' : m.unit === 'Rp' ? rpShort(v) : m.unit === '%' ? v.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : m.unit === 'x' ? times(v) : m.key === 'views' ? short(v) : num(v))
@@ -162,7 +174,7 @@ export default function Direksi() {
   const cats = ready ? d.categories.filter((c) => c.planned || c.spend || c.bookings) : []
   const tiers = ready ? d.tiers.filter((t) => t.bookings) : []
   const LVL = { bad: ['border-brand', 'Perlu tindakan'], warn: ['border-warn', 'Perlu dicek'] }
-  const R = ({ children, bad }) => <td className={`td num text-right ${bad ? 'font-bold text-brand' : ''}`}>{children}</td>
+  const R = ({ children, bad, sm }) => <td className={`td num text-right ${bad ? 'font-bold text-brand' : ''} ${sm ? SM : ''}`}>{children}</td>
 
   return (
     <div ref={root} className={isFull ? 'overflow-y-auto bg-white p-4' : ''}>
@@ -203,20 +215,21 @@ export default function Direksi() {
 
           <Slide {...slide(2)} kicker="Rincian" title="Per Kategori KOL">
             {!cats.length ? <p className="text-sm text-ink/60">Belum ada plan maupun booking di bulan ini.</p> : (
-              <Table head={['Kategori', { label: 'Plan', right: true }, { label: 'Biaya', right: true }, { label: 'KOL', right: true }, { label: 'Views', right: true }, { label: 'CPV', right: true }, { label: 'Outcome', right: true }, { label: 'Biaya/outcome', right: true }, { label: 'Rev DIRECT', right: true }, { label: 'ROI DIRECT', right: true }, 'Status']}>
+              <Table head={['Kategori', { label: 'Plan', right: true, sm: true }, { label: 'Biaya', right: true }, { label: 'KOL', right: true, sm: true }, { label: 'Views', right: true, sm: true }, { label: 'CPV', right: true, sm: true }, { label: 'Outcome', right: true, sm: true }, { label: 'Biaya/outcome', right: true, sm: true }, { label: 'Rev DIRECT', right: true, sm: true }, { label: 'ROI DIRECT', right: true }, { label: 'Status', sm: true }]}>
                 {cats.map((c) => (
                   <tr key={c.category} className="border-t border-brand-line">
-                    <td className="td"><span className="font-semibold">{c.category}</span> <EvidenceBadge e={c.evidence} /></td>
-                    <R>{rpShort(c.planned)}</R><R bad={c.planned > 0 && c.spend > c.planned}>{rpShort(c.spend)}</R><R>{num(c.kols)}</R><R>{short(c.views)}</R>
-                    <R bad={c.cpv != null && c.benchCpv != null && c.cpv > c.benchCpv * 1.5}>{c.cpv == null ? '–' : rp(c.cpv)}</R>
-                    <R>{c.outcome ? `${num(c.outcome)} ${c.outcomeLabel.toLowerCase()}` : '–'}</R><R>{c.costPerOutcome == null ? '–' : rp(c.costPerOutcome)}</R>
-                    <R>{rpShort(c.revenueDirect)}</R><R>{times(c.roiDirect)}</R>
-                    <td className="td whitespace-nowrap text-xs"><Dot c={c.status} /> {STATUS_TEXT[c.status] || '–'}</td>
+                    <td className="td"><span className="font-semibold">{c.category}</span> <EvidenceBadge e={c.evidence} />
+                      <div className="mt-0.5 text-xs text-ink/60 sm:hidden print:hidden"><Dot c={c.status} /> {STATUS_TEXT[c.status] || '–'} · plan {rpShort(c.planned)} · {num(c.kols)} KOL{c.costPerOutcome != null ? ` · ${rp(c.costPerOutcome)} per ${c.outcomeLabel.toLowerCase()}` : ''}</div></td>
+                    <R sm>{rpShort(c.planned)}</R><R bad={c.planned > 0 && c.spend > c.planned}>{rpShort(c.spend)}</R><R sm>{num(c.kols)}</R><R sm>{short(c.views)}</R>
+                    <R sm bad={c.cpv != null && c.benchCpv != null && c.cpv > c.benchCpv * 1.5}>{c.cpv == null ? '–' : rp(c.cpv)}</R>
+                    <R sm>{c.outcome ? `${num(c.outcome)} ${c.outcomeLabel.toLowerCase()}` : '–'}</R><R sm>{c.costPerOutcome == null ? '–' : rp(c.costPerOutcome)}</R>
+                    <R sm>{rpShort(c.revenueDirect)}</R><R>{times(c.roiDirect)}</R>
+                    <td className={`td whitespace-nowrap text-xs ${SM}`}><Dot c={c.status} /> {STATUS_TEXT[c.status] || '–'}</td>
                   </tr>
                 ))}
               </Table>
             )}
-            <p className="mt-2 text-xs text-ink/60">Status membandingkan biaya per outcome (atau CPV) dengan benchmark kategori dan tier. <span className="no-print sm:hidden">Geser tabel ke samping untuk kolom lain.</span></p>
+            <p className="mt-2 text-xs text-ink/60">Status membandingkan biaya per outcome (atau CPV) dengan benchmark kategori dan tier. <span className="no-print sm:hidden">Kolom lain tampil di layar lebar dan di cetakan.</span></p>
           </Slide>
 
           <Slide {...slide(3)} kicker="Rincian" title="Per Tier & KOL Teratas">
@@ -224,9 +237,9 @@ export default function Direksi() {
               <div className="min-w-0">
                 <h3 className="mb-2 text-sm font-bold">Per tier</h3>
                 {!tiers.length ? <p className="text-sm text-ink/60">Belum ada booking bulan ini.</p> : (
-                  <Table head={['Tier', { label: 'Booking', right: true }, { label: 'Biaya', right: true }, { label: 'Porsi biaya', right: true }, { label: 'CPV', right: true }, { label: 'Porsi rev DIRECT', right: true }]}>
+                  <Table head={['Tier', { label: 'Booking', right: true, sm: true }, { label: 'Biaya', right: true }, { label: 'Porsi biaya', right: true }, { label: 'CPV', right: true, sm: true }, { label: 'Porsi rev', right: true }]}>
                     {tiers.map((t) => (
-                      <tr key={t.tier} className="border-t border-brand-line"><td className="td"><TierBadge t={t.tier} /></td><R>{num(t.bookings)}</R><R>{rpShort(t.spend)}</R><R>{pct(t.spendShare, 0)}</R><R>{t.cpv == null ? '–' : rp(t.cpv)}</R><R>{pct(t.revenueShare, 0)}</R></tr>
+                      <tr key={t.tier} className="border-t border-brand-line"><td className="td"><TierBadge t={t.tier} /></td><R sm>{num(t.bookings)}</R><R>{rpShort(t.spend)}</R><R>{pct(t.spendShare, 0)}</R><R sm>{t.cpv == null ? '–' : rp(t.cpv)}</R><R>{pct(t.revenueShare, 0)}</R></tr>
                     ))}
                   </Table>
                 )}
@@ -236,13 +249,13 @@ export default function Direksi() {
                 <h3 className="mb-2 text-sm font-bold">KOL paling efisien <span className="font-normal text-ink/60">(report lengkap, biaya per outcome vs benchmark)</span></h3>
                 {!d.top.length ? <p className="text-sm text-ink/60">Belum ada booking dengan report lengkap bulan ini.</p> : (
                   <ol className="space-y-1.5 text-sm">{d.top.map((k, i) => (
-                    <li key={k.bookingId} className="flex items-baseline justify-between gap-3 border-b border-brand-line pb-1.5"><span className="min-w-0"><b>{i + 1}. {k.kol}</b> <span className="text-ink/60">· {k.tier} · {k.category}</span></span><span className="whitespace-nowrap tabular-nums">{k.costPerOutcome == null ? '–' : rp(k.costPerOutcome)} / {k.outcomeLabel.toLowerCase()}</span></li>
+                    <li key={k.bookingId} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-brand-line pb-1.5"><span className="min-w-0"><b>{i + 1}. {k.kol}</b> <span className="text-ink/60">· {k.tier} · {k.category}</span></span><span className="whitespace-nowrap tabular-nums">{k.costPerOutcome == null ? '–' : rp(k.costPerOutcome)} / {k.outcomeLabel.toLowerCase()}</span></li>
                   ))}</ol>
                 )}
                 {d.bottom.length > 0 && <>
                   <h3 className="mb-2 mt-4 text-sm font-bold">Paling tidak efisien</h3>
                   <ol className="space-y-1.5 text-sm">{d.bottom.map((k) => (
-                    <li key={k.bookingId} className="flex items-baseline justify-between gap-3 border-b border-brand-line pb-1.5"><span className="min-w-0"><b>{k.kol}</b> <span className="text-ink/60">· {k.tier} · {k.category}</span></span><span className="whitespace-nowrap tabular-nums text-brand">{k.costPerOutcome == null ? '–' : rp(k.costPerOutcome)} / {k.outcomeLabel.toLowerCase()}</span></li>
+                    <li key={k.bookingId} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-brand-line pb-1.5"><span className="min-w-0"><b>{k.kol}</b> <span className="text-ink/60">· {k.tier} · {k.category}</span></span><span className="whitespace-nowrap tabular-nums text-brand">{k.costPerOutcome == null ? '–' : rp(k.costPerOutcome)} / {k.outcomeLabel.toLowerCase()}</span></li>
                   ))}</ol>
                 </>}
               </div>
