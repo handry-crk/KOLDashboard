@@ -14,12 +14,14 @@ import Pembayaran from './pages/Pembayaran'
 import Laporan from './pages/Laporan'
 import Pengaturan from './pages/Pengaturan'
 import Tugas from './pages/Tugas'
+import Direksi from './pages/Direksi'
 
 const Ctx = createContext({})
 export const useApp = () => useContext(Ctx)
 
 const NAV = [
   { to: '/', label: 'Ringkasan', icon: '📊', roles: ['Manager', 'KOL TL', 'Direksi', 'Finance'] },
+  { to: '/direksi', label: 'Report Direksi', icon: '📽️', roles: ['Manager', 'Direksi'] },
   { to: '/tugas', label: 'Tugas', icon: '✅', roles: ['KOL Officer', 'KOL TL', 'Manager', 'Finance'] },
   { to: '/campaign', label: 'Campaign', icon: '🎯', roles: ['Manager', 'KOL TL', 'KOL Officer', 'Direksi'] },
   { to: '/pipeline', label: 'Pipeline', icon: '🗂️', roles: ['Manager', 'KOL TL', 'KOL Officer'] },
@@ -133,6 +135,7 @@ export default function App() {
         <Shell>
           <Routes>
             <Route path="/" element={R(['Manager', 'KOL TL', 'Direksi', 'Finance'], <Ringkasan />)} />
+            <Route path="/direksi" element={R(['Manager', 'Direksi'], <Direksi />)} />
             <Route path="/tugas" element={<Tugas />} />
             <Route path="/campaign" element={R(['Manager', 'KOL TL', 'KOL Officer', 'Direksi'], <Campaigns />)} />
             <Route path="/campaign/:id" element={R(['Manager', 'KOL TL', 'KOL Officer', 'Direksi'], <CampaignDetail />)} />

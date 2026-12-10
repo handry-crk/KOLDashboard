@@ -270,3 +270,40 @@ def test_13_regular_visit_awareness():
     m = c.get(f"/api/bookings/{b['booking']['id']}", headers=hd).json()["metrics"]
     assert m["outcomeLabel"] == "Views" and m["benchmark"]["cpo"] == m["benchmark"]["cpv"]
     assert not any(f["code"] == "no_outcome" for f in m["flags"])
+
+
+def test_90_report_direksi():
+    """Menu Report Direksi: hak akses, angka sama dengan Ringkasan Direksi, catatan meeting, API standar."""
+    month = date.today().strftime("%Y-%m")
+    for role in ("tl", "off", "fin"):
+        assert c.get(f"/api/direksi/report?month={month}", headers=H(role)).status_code == 403, role
+        assert c.put(f"/api/direksi/notes?month={month}", json={"highlights": "x"}, headers=H(role)).status_code == 403, role
+    assert c.get("/api/direksi/report").status_code == 401
+    assert c.get("/api/direksi/report?month=2026-13", headers=H("mgr")).status_code == 422
+    r = c.get(f"/api/direksi/report?month={month}", headers=H("dir"))
+    assert r.status_code == 200, r.text
+    d = r.json()
+    base = c.get(f"/api/reports/direksi?month={month}", headers=H("mgr")).json()
+    m = {x["key"]: x for x in d["metrics"]}
+    for k in ("pagu", "committed", "paid", "contents", "views", "revenueDirect", "noReport"):
+        assert m[k]["value"] == base["tiles"][k], k                      # tidak ada rumus sendiri
+    assert m["roiDirect"]["value"] == (None if base["tiles"]["roiDirect"] is None else round(base["tiles"]["roiDirect"], 2))
+    assert m["compliance"]["value"] == (None if base["tiles"]["compliance"] is None else round(base["tiles"]["compliance"] * 100, 1))
+    assert d["canEdit"] is False and d["isCurrent"] is True and m["committed"]["partial"] is True and m["pagu"]["partial"] is False
+    assert len(d["categories"]) == len(base["categories"]) and len(d["tiers"]) == len(base["tiers"]) and d["flagCount"] == len(base["flags"])
+    assert all({"level", "title", "detail"} <= set(a) and a["level"] in ("bad", "warn") for a in d["attention"])
+    # catatan: hanya Manager
+    assert c.put(f"/api/direksi/notes?month={month}", json={"highlights": "x"}, headers=H("dir")).status_code == 403
+    assert c.put(f"/api/direksi/notes?month={month}", json={"issues": "y" * 4001}, headers=H("mgr")).status_code == 422
+    n = c.put(f"/api/direksi/notes?month={month}", json={"highlights": " ROI DIRECT naik ", "decisions": "Tahan booking Mega"}, headers=H("mgr"))
+    assert n.status_code == 200 and n.json()["highlights"] == "ROI DIRECT naik" and n.json()["updatedBy"] == "Marketing Manager"
+    again = c.get(f"/api/direksi/report?month={month}", headers=H("mgr")).json()
+    assert again["notes"]["decisions"] == "Tahan booking Mega" and again["canEdit"] is True
+    # API standar
+    assert c.get("/api/public-metrics/direksi").status_code == 401
+    p = c.get(f"/api/public-metrics/direksi?month={month}", headers={"X-API-Key": "testkey"})
+    assert p.status_code == 200, p.text
+    pj = p.json()
+    assert pj["app"] == "kol" and pj["granularity"] == "month" and pj["period"]["from"] == month + "-01" and pj["period"]["running"] is True
+    assert all({"key", "label", "unit", "agg", "better", "value", "prev", "partial"} <= set(x) for x in pj["metrics"])
+    assert pj["notes"]["decisions"] == "Tahan booking Mega" and "categories" not in pj and "top" not in pj

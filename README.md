@@ -61,6 +61,7 @@ Job terjadwal (WIB, butuh `ENABLE_JOBS=1` dan 1 replica): cek status & kunci 00.
 ## Integrasi (header `X-API-Key`)
 - `GET /api/public-metrics/kol?week=YYYY-MM-DD` → angka tab 8 Meeting Input Pack
 - `GET /api/public-metrics/kol-codes` → kode unik KOL aktif (untuk promoCode Stamp Bojot / kasir)
+- `GET /api/public-metrics/direksi?month=YYYY-MM` → format standar Report Direksi untuk report.crkgroup.app (angka, butir perlu perhatian, catatan meeting)
 
 ## Test
 ```bash
@@ -71,3 +72,12 @@ BASE=http://localhost:8001 pytest -q tests/     # 14 acceptance + test aturan, p
 
 ## Belum termasuk (iterasi berikutnya)
 Import otomatis TikTok Shop Affiliate / TikTok GO / voucher marketplace, halaman brief publik untuk KOL, reminder WhatsApp (Fonnte), estimator pra-booking, cek status post otomatis, tampilan QBR.
+
+## Report Direksi (menu standar crkgroup.app)
+
+Halaman `/direksi` (role Manager dan Direksi) menyajikan bahan meeting direksi per bulan dalam 6 slide: Ringkasan Periode, Per Kategori KOL, Per Tier & KOL Teratas, Biaya vs Revenue DIRECT per Minggu, Perlu Perhatian, Catatan & Keputusan Meeting. Bisa dicetak ke PDF (A4 landscape, satu slide per halaman).
+
+- Semua angka diambil dari `reporting.direksi()`, fungsi yang sama dengan halaman Ringkasan; tidak ada rumus baru.
+- Bulan berjalan tidak dibandingkan dalam persen dengan bulan sebelumnya untuk metrik akumulatif; hanya angka pembanding yang ditampilkan.
+- Catatan meeting (Sorotan, Kendala, Keputusan) diisi Manager, tersimpan per bulan di koleksi `direksi_notes`, ikut backup.
+- API: `GET /api/direksi/report?month=`, `PUT /api/direksi/notes?month=`, `GET /api/public-metrics/direksi?month=` (header `X-API-Key` = `PUBLIC_METRICS_API_KEY`).

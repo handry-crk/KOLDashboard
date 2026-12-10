@@ -11,7 +11,7 @@ from .logic import get_settings
 from .services import refresh_statuses
 from . import reporting as R
 
-COLLS = ["users", "kols", "campaigns", "bookings", "contents", "snapshots", "outlets", "outlet_sales", "budget", "settings", "audit", "files"]
+COLLS = ["users", "kols", "campaigns", "bookings", "contents", "snapshots", "outlets", "outlet_sales", "budget", "settings", "audit", "files", "direksi_notes"]
 
 
 async def once(job, key):
