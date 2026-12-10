@@ -301,6 +301,12 @@ def test_90_report_direksi():
     assert again["notes"]["decisions"] == "Tahan booking Mega" and again["canEdit"] is True
     # API standar
     assert c.get("/api/public-metrics/direksi").status_code == 401
+    # kunci khusus Report Hub hanya membuka endpoint direksi, bukan endpoint integrasi lain
+    if os.getenv("REPORT_HUB_API_KEY"):
+        hk = {"X-API-Key": os.environ["REPORT_HUB_API_KEY"]}
+        assert c.get("/api/public-metrics/direksi", headers=hk).status_code == 200
+        assert c.get("/api/public-metrics/kol", headers=hk).status_code == 401
+        assert c.get("/api/public-metrics/kol-codes", headers=hk).status_code == 401
     p = c.get(f"/api/public-metrics/direksi?month={month}", headers={"X-API-Key": "testkey"})
     assert p.status_code == 200, p.text
     pj = p.json()

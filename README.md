@@ -80,4 +80,4 @@ Halaman `/direksi` (role Manager dan Direksi) menyajikan bahan meeting direksi p
 - Semua angka diambil dari `reporting.direksi()`, fungsi yang sama dengan halaman Ringkasan; tidak ada rumus baru.
 - Bulan berjalan tidak dibandingkan dalam persen dengan bulan sebelumnya untuk metrik akumulatif; hanya angka pembanding yang ditampilkan.
 - Catatan meeting (Sorotan, Kendala, Keputusan) diisi Manager, tersimpan per bulan di koleksi `direksi_notes`, ikut backup.
-- API: `GET /api/direksi/report?month=`, `PUT /api/direksi/notes?month=`, `GET /api/public-metrics/direksi?month=` (header `X-API-Key` = `PUBLIC_METRICS_API_KEY`).
+- API: `GET /api/direksi/report?month=`, `PUT /api/direksi/notes?month=`, `GET /api/public-metrics/direksi?month=` (header `X-API-Key` = `REPORT_HUB_API_KEY` khusus Report Hub, atau `PUBLIC_METRICS_API_KEY`).

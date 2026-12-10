@@ -4,6 +4,7 @@ Semua angka berasal dari reporting.direksi() yang dipakai halaman Ringkasan Dire
 Bentuk /public-metrics/direksi sama di semua app crkgroup.app supaya report.crkgroup.app cukup satu connector.
 """
 import calendar
+import hmac
 from datetime import date
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .. import reporting as R
 from ..auth import require
+from ..config import REPORT_HUB_API_KEY
 from ..db import audit, db, month_of, now_iso, today
 from .reports import check_key
 
@@ -123,7 +125,8 @@ async def save_notes(body: NotesIn, month: str | None = None, user=Depends(requi
 @router.get("/public-metrics/direksi")
 async def public_direksi(month: str | None = None, to: str = "", x_api_key: str = Header(default="")):
     """Bentuk standar untuk report.crkgroup.app. Pakai `month`, atau `to` (tanggal) untuk bulan yang memuatnya."""
-    check_key(x_api_key)
+    if not (REPORT_HUB_API_KEY and hmac.compare_digest(x_api_key, REPORT_HUB_API_KEY)):
+        check_key(x_api_key)
     month = _month(month or to[:7])
     r = await build_report(month)
     pfirst, plast = month_range(r["prevMonth"])

@@ -9,6 +9,8 @@ JWT_HOURS = int(os.getenv("JWT_HOURS", "12"))
 FILE_DIR = os.getenv("FILE_DIR", os.path.join(os.path.dirname(__file__), "..", "data", "files"))
 BACKUP_DIR = os.getenv("BACKUP_DIR", os.path.join(os.path.dirname(__file__), "..", "data", "backups"))
 PUBLIC_METRICS_API_KEY = os.getenv("PUBLIC_METRICS_API_KEY", "")
+# Kunci khusus report.crkgroup.app; hanya berlaku untuk /api/public-metrics/direksi, supaya kunci integrasi lama tidak perlu diganti.
+REPORT_HUB_API_KEY = os.getenv("REPORT_HUB_API_KEY", "")
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 BOOTSTRAP_NAME = os.getenv("BOOTSTRAP_NAME", "Marketing Manager")
 BOOTSTRAP_PIN = os.getenv("BOOTSTRAP_PIN", "123456")
