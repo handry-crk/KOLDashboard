@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import CORS_ORIGINS, FRONTEND_DIST, ENABLE_JOBS
 from .seed import bootstrap
 from .routers import auth_users, kols, campaigns, bookings, contents, data, reports, admin, direksi
+from .crk_setup import crk
 
 
 @asynccontextmanager
@@ -30,6 +31,7 @@ app = FastAPI(title="KOL Ledger — CRK", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 for r in (auth_users, kols, campaigns, bookings, contents, data, reports, admin, direksi):
     app.include_router(r.router)
+app.include_router(crk.router)
 
 
 @app.get("/api/health")

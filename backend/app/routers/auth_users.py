@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from ..auth import hash_pin, check_pin, make_token, current_user, require
 from ..db import db, new_id, now, now_iso, audit
+from ..crk_setup import crk
 from ..logic import ROLES, get_settings, DEFAULT_SETTINGS
 from ..config import ALLOWED_EMAIL_DOMAIN, SMTP_HOST
 
@@ -25,12 +26,14 @@ async def login_users():
 
 
 @router.post("/auth/login")
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request):
     u = await db.users.find_one({"id": body.userId, "active": True}, {"_id": 0})
     if not u:
+        await crk.record("gagal masuk", None, request, name=str(body.userId)[:60], detail="Nama tidak dikenal")
         raise HTTPException(404, "User tidak ditemukan")
     lu = u.get("lockedUntil")
     if lu and lu > now_iso():
+        await crk.record("gagal masuk", u, request, detail="Akun terkunci")
         raise HTTPException(423, "Terlalu banyak PIN salah. Coba lagi dalam 15 menit.")
     if not check_pin(body.pin, u["pinHash"]):
         failed = (u.get("failed") or 0) + 1
@@ -38,9 +41,11 @@ async def login(body: LoginIn):
         if failed >= 5:
             upd = {"failed": 0, "lockedUntil": (now() + timedelta(minutes=15)).isoformat(timespec="seconds")}
         await db.users.update_one({"id": u["id"]}, {"$set": upd})
+        await crk.record("gagal masuk", u, request, detail="PIN salah")
         raise HTTPException(401, f"PIN salah ({failed}/5)" if failed < 5 else "PIN salah 5 kali. Akun dikunci 15 menit.")
     await db.users.update_one({"id": u["id"]}, {"$set": {"failed": 0, "lockedUntil": None, "lastLogin": now_iso()}})
     u.pop("pinHash", None)
+    await crk.record("masuk", u, request)
     return {"token": make_token(u), "user": u, "mustChangePin": bool(u.get("mustChangePin"))}
 
 

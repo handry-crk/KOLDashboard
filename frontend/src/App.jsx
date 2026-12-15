@@ -61,6 +61,7 @@ function Shell({ children }) {
               </div>
             </div>
             <div className="flex items-center gap-2 text-right">
+              <span id="crk-bell-slot" className="contents" />
               <div className="hidden sm:block"><div className="text-sm font-bold">{user.name}</div><div className="text-[11px] text-white/80">{user.role}</div></div>
               <button onClick={() => setPinOpen(true)} className="hidden rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/25 sm:block">Ubah PIN</button>
               <button onClick={logout} className="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/25">Keluar</button>
